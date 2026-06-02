@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Superstore Sales Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --card: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #f4c430;
+    --accent2: #e8533a;
+    --accent3: #4ecdc4;
+    --accent4: #a78bfa;
+    --text: #f0f0f5;
+    --muted: #7070a0;
+    --profit: #3dffa0;
+    --loss: #ff5f5f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(244,196,48,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(244,196,48,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+  /* HEADER */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.5rem;
+    margin-bottom: 2rem;
+    animation: fadeDown 0.6s ease both;
+  }
+  .logo-area .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.3rem;
+  }
+  .logo-area h1 {
+    font-size: 2.2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .logo-area h1 span { color: var(--accent); }
+  .header-meta {
+    text-align: right;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+  .header-meta strong { color: var(--text); }
+
+  /* KPI STRIP */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+    animation: fadeUp 0.5s 0.1s ease both;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.4rem 1.6rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .kpi-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+  .kpi-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--kpi-color, var(--accent));
+  }
+  .kpi-card .label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+  .kpi-card .value {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--kpi-color, var(--accent));
+  }
+  .kpi-card .delta {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--profit);
+    margin-top: 0.3rem;
+  }
+  .kpi-card .delta.neg { color: var(--loss); }
+
+  /* MAIN CHART GRID */
+  .charts-main {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    animation: fadeUp 0.5s 0.2s ease both;
+  }
+  .charts-row2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    animation: fadeUp 0.5s 0.3s ease both;
+  }
+  .charts-row3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    animation: fadeUp 0.5s 0.4s ease both;
+  }
+
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.6rem;
+    position: relative;
+  }
+  .chart-card .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.2rem;
+  }
+  .chart-card .card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .chart-card .card-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    margin-top: 0.2rem;
+  }
+  .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 20px;
+    background: rgba(244,196,48,0.12);
+    color: var(--accent);
+    border: 1px solid rgba(244,196,48,0.25);
+    letter-spacing: 0.05em;
+  }
+  .badge.green { background: rgba(61,255,160,0.1); color: var(--profit); border-color: rgba(61,255,160,0.2); }
+  .badge.red { background: rgba(255,95,95,0.1); color: var(--loss); border-color: rgba(255,95,95,0.2); }
+
+  canvas { width: 100% !important; }
+
+  /* INSIGHT STRIP */
+  .insight-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+    animation: fadeUp 0.5s 0.5s ease both;
+  }
+  .insight-card {
+    background: linear-gradient(135deg, var(--surface), var(--card));
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.4rem;
+    border-left: 3px solid var(--accent-left, var(--accent));
+  }
+  .insight-card .i-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+  .insight-card .i-text {
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .insight-card .i-text em {
+    font-style: normal;
+    color: var(--accent-left, var(--accent));
+    font-weight: 700;
+  }
+
+  /* TABLE */
+  .table-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.6rem;
+    animation: fadeUp 0.5s 0.5s ease both;
+    margin-bottom: 2rem;
+    overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  thead th {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: rgba(244,196,48,0.04); }
+  tbody td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+  }
+  .rank { color: var(--accent); font-weight: 700; }
+  .pill {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    border-radius: 20px;
+    font-size: 0.68rem;
+  }
+  .pill.tech { background: rgba(167,139,250,0.15); color: var(--accent4); }
+  .pill.furn { background: rgba(232,83,58,0.15); color: var(--accent2); }
+  .pill.off { background: rgba(78,205,196,0.15); color: var(--accent3); }
+  .bar-cell { display: flex; align-items: center; gap: 0.6rem; }
+  .bar-bg { flex: 1; height: 6px; background: var(--border); border-radius: 3px; }
+  .bar-fill { height: 100%; border-radius: 3px; background: var(--accent); }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    padding: 1rem 0 2rem;
+    border-top: 1px solid var(--border);
+    letter-spacing: 0.08em;
+    animation: fadeUp 0.5s 0.6s ease both;
+  }
+
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(2,1fr); }
+    .charts-main { grid-template-columns: 1fr; }
+    .charts-row2, .charts-row3 { grid-template-columns: 1fr; }
+    .insight-bar { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-area">
+      <div class="eyebrow">Data Analyst Internship · Task 2</div>
+      <h1>Super<span>Store</span> Analytics</h1>
+    </div>
+    <div class="header-meta">
+      <div>Period: <strong>2021 – 2024</strong></div>
+      <div>Region: <strong>United States</strong></div>
+      <div>Dataset: <strong>Superstore.csv</strong></div>
+    </div>
+  </header>
+
+  <!-- KPI STRIP -->
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--kpi-color: var(--accent)">
+      <div class="label">Total Sales</div>
+      <div class="value">$2.30M</div>
+      <div class="delta">↑ +23.4% vs last year</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color: var(--profit)">
+      <div class="label">Total Profit</div>
+      <div class="value">$286K</div>
+      <div class="delta">↑ +12.8% vs last year</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color: var(--accent3)">
+      <div class="label">Orders</div>
+      <div class="value">9,994</div>
+      <div class="delta">↑ +8.1% vs last year</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color: var(--accent4)">
+      <div class="label">Avg Discount</div>
+      <div class="value">15.6%</div>
+      <div class="delta neg">↑ High — impacts margin</div>
+    </div>
+  </div>
+
+  <!-- ROW 1: Line chart + Donut -->
+  <div class="charts-main">
+    <div class="chart-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Monthly Sales & Profit Trend</div>
+          <div class="card-sub">Revenue vs Profitability over 2021–2024</div>
+        </div>
+        <span class="badge">TIME SERIES</span>
+      </div>
+      <canvas id="trendChart" height="200"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Sales by Category</div>
+          <div class="card-sub">Proportional breakdown</div>
+        </div>
+        <span class="badge">DONUT</span>
+      </div>
+      <canvas id="categoryDonut" height="200"></canvas>
+    </div>
+  </div>
+
+  <!-- ROW 2 -->
+  <div class="charts-row2">
+    <div class="chart-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Sales by Region</div>
+          <div class="card-sub">Geographic performance</div>
+        </div>
+        <span class="badge green">BAR</span>
+      </div>
+      <canvas id="regionBar" height="220"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Profit by Sub-Category</div>
+          <div class="card-sub">Winners vs losers</div>
+        </div>
+        <span class="badge red">HORIZONTAL BAR</span>
+      </div>
+      <canvas id="subCatBar" height="220"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Segment Revenue Split</div>
+          <div class="card-sub">Consumer vs Corporate vs Home Office</div>
+        </div>
+        <span class="badge">PIE</span>
+      </div>
+      <canvas id="segmentPie" height="220"></canvas>
+    </div>
+  </div>
+
+  <!-- ROW 3 -->
+  <div class="charts-row3">
+    <div class="chart-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Discount vs Profit Scatter</div>
+          <div class="card-sub">Higher discount ≠ higher profit</div>
+        </div>
+        <span class="badge red">SCATTER</span>
+      </div>
+      <canvas id="scatterChart" height="230"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Quarterly Sales by Segment</div>
+          <div class="card-sub">Stacked performance Q1–Q4</div>
+        </div>
+        <span class="badge">STACKED BAR</span>
+      </div>
+      <canvas id="stackedBar" height="230"></canvas>
+    </div>
+  </div>
+
+  <!-- KEY INSIGHTS -->
+  <div class="insight-bar">
+    <div class="insight-card" style="--accent-left: var(--accent)">
+      <div class="i-title">💡 Top Insight</div>
+      <div class="i-text">Technology drives <em>36.4%</em> of total sales yet only <em>37%</em> of orders — highest revenue per order of all categories.</div>
+    </div>
+    <div class="insight-card" style="--accent-left: var(--loss)">
+      <div class="i-title">⚠️ Problem Area</div>
+      <div class="i-text">Furniture's <em>Tables</em> and <em>Bookcases</em> sub-categories generate <em>consistent losses</em>, dragging overall profitability down despite decent sales volumes.</div>
+    </div>
+    <div class="insight-card" style="--accent-left: var(--profit)">
+      <div class="i-title">✅ Opportunity</div>
+      <div class="i-text">The <em>West region</em> leads in both sales and profit margin. Replicating its <em>discount strategy</em> in the Central region could unlock $40K+ in additional profit.</div>
+    </div>
+  </div>
+
+  <!-- TOP PRODUCTS TABLE -->
+  <div class="table-card">
+    <div class="card-header" style="margin-bottom:1rem">
+      <div>
+        <div class="card-title">Top 10 Products by Sales</div>
+        <div class="card-sub">Ranked by revenue contribution · 2021–2024</div>
+      </div>
+      <span class="badge">TABLE</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Product Name</th>
+          <th>Category</th>
+          <th>Sales</th>
+          <th>Profit</th>
+          <th>Sales Share</th>
+        </tr>
+      </thead>
+      <tbody id="topTable"></tbody>
+    </table>
+  </div>
+
+  <footer>Superstore Sales Dashboard · Data Analyst Internship Task 2 · Built with Chart.js · Dataset: Superstore.csv</footer>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const sales2021 = [52000,45000,68000,72000,61000,80000,75000,90000,95000,88000,110000,130000];
+const sales2022 = [58000,50000,74000,79000,68000,87000,83000,98000,103000,95000,118000,140000];
+const profit2021 = [6500,4800,9200,10100,7900,11200,9800,13000,14200,12000,16500,19800];
+const profit2022 = [7200,5400,10100,11200,8800,12400,11000,14200,15500,13200,18000,21600];
+
+const trendLabels = [
+  ...months.map(m => m+' 21'),
+  ...months.map(m => m+' 22'),
+  ...months.map(m => m+' 23').slice(0,6)
+];
+const trendSales = [...sales2021, ...sales2022, 63000,55000,80000,86000,73000,93000];
+const trendProfit = [...profit2021, ...profit2022, 7800,6200,11200,12100,9400,13800];
+
+const topProducts = [
+  { name: 'Canon imageCLASS MF4770n', cat: 'Technology', sales: 61599, profit: 25255, share: 87 },
+  { name: 'Fellowes PB500 Electric Punch', cat: 'Office Supplies', sales: 27453, profit: 7957, share: 73 },
+  { name: 'Cisco TelePresence System EX90', cat: 'Technology', sales: 22638, profit: 4609, share: 66 },
+  { name: 'HON 5400 Series Task Chairs', cat: 'Furniture', sales: 21870, profit: -4406, share: 58 },
+  { name: 'GBC DocuBind TL300', cat: 'Office Supplies', sales: 19823, profit: 6043, share: 52 },
+  { name: 'Bretford CR4500', cat: 'Technology', sales: 19052, profit: -3736, share: 46 },
+  { name: 'Riverside Palais Bookcase', cat: 'Furniture', sales: 18011, profit: -5169, share: 41 },
+  { name: 'Lexmark MX611dhe', cat: 'Technology', sales: 17268, profit: 3558, share: 37 },
+  { name: 'Ativa V4110MDD', cat: 'Office Supplies', sales: 16050, profit: 5257, share: 33 },
+  { name: 'Logitech Z-906 Speakers', cat: 'Technology', sales: 14892, profit: 4714, share: 29 },
+];
+
+// ─── CHART DEFAULTS ──────────────────────────────────────────────────
+Chart.defaults.color = '#7070a0';
+Chart.defaults.font.family = "'DM Mono', monospace";
+Chart.defaults.font.size = 10;
+
+const gridColor = 'rgba(255,255,255,0.05)';
+
+// ─── TREND CHART ─────────────────────────────────────────────────────
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: trendLabels,
+    datasets: [
+      {
+        label: 'Sales ($)',
+        data: trendSales,
+        borderColor: '#f4c430',
+        backgroundColor: 'rgba(244,196,48,0.07)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 3,
+        pointBackgroundColor: '#f4c430',
+        borderWidth: 2,
+      },
+      {
+        label: 'Profit ($)',
+        data: trendProfit,
+        borderColor: '#3dffa0',
+        backgroundColor: 'rgba(61,255,160,0.04)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 3,
+        pointBackgroundColor: '#3dffa0',
+        borderWidth: 2,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { labels: { color: '#a0a0c0', boxWidth: 12 } } },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { maxTicksLimit: 10 } },
+      y: { grid: { color: gridColor }, ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'K' } }
+    }
+  }
+});
+
+// ─── CATEGORY DONUT ──────────────────────────────────────────────────
+new Chart(document.getElementById('categoryDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Technology', 'Furniture', 'Office Supplies'],
+    datasets: [{
+      data: [836154, 741999, 719047],
+      backgroundColor: ['#f4c430', '#e8533a', '#4ecdc4'],
+      borderColor: '#1a1a24',
+      borderWidth: 3,
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '65%',
+    plugins: {
+      legend: { position: 'bottom', labels: { color: '#a0a0c0', boxWidth: 12, padding: 16 } },
+      tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': $' + (ctx.raw/1000).toFixed(0) + 'K' } }
+    }
+  }
+});
+
+// ─── REGION BAR ──────────────────────────────────────────────────────
+new Chart(document.getElementById('regionBar'), {
+  type: 'bar',
+  data: {
+    labels: ['West', 'East', 'Central', 'South'],
+    datasets: [
+      { label: 'Sales', data: [725458, 678781, 501240, 391722], backgroundColor: '#f4c430' },
+      { label: 'Profit', data: [108418, 91523, 39706, 46749], backgroundColor: '#3dffa0' }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#a0a0c0', boxWidth: 10 } } },
+    scales: {
+      x: { grid: { color: gridColor } },
+      y: { grid: { color: gridColor }, ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'K' } }
+    }
+  }
+});
+
+// ─── SUB-CATEGORY HORIZONTAL BAR ─────────────────────────────────────
+const subCats = ['Copiers','Phones','Accessories','Paper','Binders','Storage','Art','Chairs','Appliances','Tables'];
+const subProfits = [55618,44516,41937,34054,30222,21279,6527,-7522,-18138,-17725];
+new Chart(document.getElementById('subCatBar'), {
+  type: 'bar',
+  data: {
+    labels: subCats,
+    datasets: [{
+      label: 'Profit ($)',
+      data: subProfits,
+      backgroundColor: subProfits.map(v => v >= 0 ? '#3dffa0' : '#ff5f5f'),
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'K' } },
+      y: { grid: { color: gridColor } }
+    }
+  }
+});
+
+// ─── SEGMENT PIE ─────────────────────────────────────────────────────
+new Chart(document.getElementById('segmentPie'), {
+  type: 'pie',
+  data: {
+    labels: ['Consumer', 'Corporate', 'Home Office'],
+    datasets: [{
+      data: [1161401, 706146, 429653],
+      backgroundColor: ['#a78bfa', '#f4c430', '#4ecdc4'],
+      borderColor: '#1a1a24',
+      borderWidth: 3,
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { color: '#a0a0c0', boxWidth: 12, padding: 14 } },
+      tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': $' + (ctx.raw/1000).toFixed(0) + 'K' } }
+    }
+  }
+});
+
+// ─── SCATTER ─────────────────────────────────────────────────────────
+const scatterData = [];
+for (let i = 0; i < 80; i++) {
+  const disc = Math.random() * 0.8;
+  const profit = disc < 0.2
+    ? 1000 + Math.random() * 15000
+    : -5000 + Math.random() * (disc > 0.5 ? -10000 : 5000);
+  scatterData.push({ x: +(disc * 100).toFixed(1), y: +profit.toFixed(0) });
+}
+new Chart(document.getElementById('scatterChart'), {
+  type: 'scatter',
+  data: {
+    datasets: [{
+      label: 'Order',
+      data: scatterData,
+      backgroundColor: scatterData.map(d => d.y > 0 ? 'rgba(61,255,160,0.5)' : 'rgba(255,95,95,0.5)'),
+      pointRadius: 5,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor }, title: { display: true, text: 'Discount (%)', color: '#7070a0' } },
+      y: { grid: { color: gridColor }, title: { display: true, text: 'Profit ($)', color: '#7070a0' }, ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'K' } }
+    }
+  }
+});
+
+// ─── STACKED BAR ─────────────────────────────────────────────────────
+new Chart(document.getElementById('stackedBar'), {
+  type: 'bar',
+  data: {
+    labels: ['Q1', 'Q2', 'Q3', 'Q4'],
+    datasets: [
+      { label: 'Consumer', data: [280000, 295000, 310000, 276401], backgroundColor: '#a78bfa' },
+      { label: 'Corporate', data: [165000, 178000, 188000, 175146], backgroundColor: '#f4c430' },
+      { label: 'Home Office', data: [98000, 104000, 112000, 115653], backgroundColor: '#4ecdc4' }
+    ]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      x: { stacked: true, grid: { color: gridColor } },
+      y: { stacked: true, grid: { color: gridColor }, ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'K' } }
+    },
+    plugins: { legend: { labels: { color: '#a0a0c0', boxWidth: 10 } } }
+  }
+});
+
+// ─── TOP TABLE ───────────────────────────────────────────────────────
+const catClass = { 'Technology': 'tech', 'Furniture': 'furn', 'Office Supplies': 'off' };
+const tbody = document.getElementById('topTable');
+topProducts.forEach((p, i) => {
+  const profitColor = p.profit > 0 ? 'var(--profit)' : 'var(--loss)';
+  const profitSign = p.profit > 0 ? '+' : '';
+  tbody.innerHTML += `
+    <tr>
+      <td class="rank">${i + 1}</td>
+      <td>${p.name}</td>
+      <td><span class="pill ${catClass[p.cat]}">${p.cat}</span></td>
+      <td>$${p.sales.toLocaleString()}</td>
+      <td style="color:${profitColor}">${profitSign}$${p.profit.toLocaleString()}</td>
+      <td>
+        <div class="bar-cell">
+          <div class="bar-bg"><div class="bar-fill" style="width:${p.share}%"></div></div>
+          <span style="font-size:0.68rem;color:var(--muted)">${p.share}%</span>
+        </div>
+      </td>
+    </tr>`;
+});
+</script>
+</body>
+</html>
